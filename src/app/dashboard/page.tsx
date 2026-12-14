@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { ds } from "@/lib/ds";
 import { conversionFunnel } from "@/lib/ga4-events";
 import ShareCard from "@/components/ShareCard";
+import TrialResumeBanner from "@/components/TrialResumeBanner";
 import StreakCelebration from "@/components/StreakCelebration";
 import GoalSelectionModal from "@/components/GoalSelectionModal";
 import ModalShell from "@/components/ui/ModalShell";
@@ -523,6 +524,8 @@ export default function DashboardPage() {
         plan={user.plan}
         unreadNotifications={user.unreadNotifications}
       />
+
+      <TrialResumeBanner />
 
      
  {/* Trial Active Banner with countdown */}
