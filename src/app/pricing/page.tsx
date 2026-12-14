@@ -126,6 +126,7 @@ async function PricingContent() {
   let userEmail: string | undefined;
   let userPlan: string = "free";
   let dodoCustomerId: string | null | undefined;
+  let trialUnavailable = false;
   const razorpayEnabled = Boolean(
     process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() &&
       process.env.RAZORPAY_KEY_SECRET?.trim()
@@ -135,12 +136,19 @@ async function PricingContent() {
   if (userId) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, plan: true, trialEndsAt: true, renewsAt: true, paddleCustomerId: true },
+      select: { email: true, plan: true, trialEndsAt: true, renewsAt: true, paddleCustomerId: true, proPreviewConsumed: true },
     });
     userEmail = user?.email;
     userPlan = user?.plan ?? "free";
     dodoCustomerId = user?.paddleCustomerId ?? undefined;
     if (user && isProEffective(user)) userPlan = "pro";
+    // The 3-day trial is once per account. Offering it to someone who already
+    // used it (or is on it now) only produces an error alert, so hide it there.
+    trialUnavailable = Boolean(
+      user &&
+        (user.proPreviewConsumed ||
+          (user.trialEndsAt && user.trialEndsAt > new Date()))
+    );
   }
 
   // INR product IDs (Native Indian Tier)
@@ -255,7 +263,9 @@ async function PricingContent() {
             Unlock all 292+ Lenny&apos;s Podcast lessons, unlimited AI lessons, PM leader content, interview prep, and the job board.
           </p>
 
-          {userPlan !== "pro" && <PricingPageTrialCTA variant={abVariant} />}
+          {userPlan !== "pro" && !trialUnavailable && (
+            <PricingPageTrialCTA variant={abVariant} />
+          )}
 
           <p className="text-xs text-[var(--text-secondary)] mb-6">
             Join 200+ PMs learning · 30-day money-back guarantee
