@@ -3,6 +3,10 @@ import { getCurrentUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { serverEvents } from "@/lib/ga4-server";
 import { recordAcquisitionEvent } from "@/lib/acquisition";
+import {
+  TRIAL_INTENT_COOKIE,
+  TRIAL_INTENT_MAX_AGE_SECONDS,
+} from "@/lib/trial-intent";
 import type { NextRequest } from "next/server";
 
 const MARKETING_TRIAL_DAYS = 3;
@@ -20,7 +24,18 @@ export async function POST(req: NextRequest) {
 
   if (!userId) {
     await serverEvents.trialStartBlocked(null, "not_authenticated");
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const response = NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    // Remember the click so the trial can start once this visitor signs in
+    // (see TrialAutoStart on the dashboard). Without this the visitor was sent
+    // to /signup and the trial they asked for never started.
+    response.cookies.set(TRIAL_INTENT_COOKIE, "1", {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: TRIAL_INTENT_MAX_AGE_SECONDS,
+      path: "/",
+    });
+    return response;
   }
 
   const user = await prisma.user.findUnique({
